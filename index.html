@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TIMBER Score Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  background-image: url('pexels-pixabay-235985.jpg'); 
+  background-size: cover; 
+  background-position: center; 
+  background-repeat: no-repeat; 
+  background-attachment: fixed; 
+  background-color: #f4f4f4; 
+  padding: 20px;
+  text-align: center;
+  min-height: 100vh; 
+  margin: 0;
+  position: relative;
+  z-index: 0;
+}
+
+#bg-text {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: -1; 
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none; 
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800; 
+  font-size: 20vw; 
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.03); 
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.01); 
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.2); 
+  position: relative;
+  z-index: 1;
+}
+
+h2, h3 {
+  color: #333;
+  font-weight: 800;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 12px; 
+  margin: 8px 0;
+  font-size: 16px;
+  font-family: 'Poppins', sans-serif; 
+  box-sizing: border-box;
+  border-radius: 8px; 
+  border: 1px solid #ccc;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: #2e86de;
+}
+
+button {
+  background-color: #2e86de;
+  color: white;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s; 
+}
+button:hover { background-color: #1b4f72; }
+#resetBtn { background-color: #e74c3c; display: none; margin-bottom: 20px;} 
+#historyBtn { background-color: #f39c12; margin-bottom: 20px;}
+#historyBtn:hover { background-color: #d68910; }
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto; 
+  -webkit-overflow-scrolling: touch; 
+  margin-top: 20px;
+  border-radius: 8px;
+  box-shadow: 0 0 5px rgba(0,0,0,0.05); 
+}
+
+table { 
+  width: 100%; 
+  border-collapse: collapse; 
+  min-width: 300px; 
+}
+
+th, td { 
+  border: 1px solid #ddd; 
+  padding: 10px; 
+  text-align: center; 
+  white-space: nowrap; 
+}
+
+th { 
+  background-color: #2e86de; 
+  color: white; 
+  font-weight: 600; 
+}
+
+@media screen and (max-width: 500px) {
+  .container {
+    padding: 15px; 
+  }
+  th, td {
+    padding: 6px 4px; 
+    font-size: 13px; 
+  }
+  .eliminated {
+    font-size: 11px !important; 
+  }
+}
+
+.eliminated { color: red; font-weight: bold; }
+
+.winner { 
+  color: #27ae60; 
+  font-weight: 800; 
+  font-size: 26px; 
+  margin-top: 20px;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 8px rgba(39, 174, 96, 0.4);
+  animation: crazyPop 1s ease-in-out infinite alternate;
+}
+
+@keyframes crazyPop {
+  0% { transform: scale(1); color: #27ae60; }
+  100% { transform: scale(1.15); color: #2ecc71; }
+}
+
+.modal {
+  display: none; 
+  position: fixed; 
+  z-index: 10; 
+  left: 0; 
+  top: 0; 
+  width: 100%; 
+  height: 100%; 
+  background-color: rgba(0,0,0,0.6); 
+  backdrop-filter: blur(3px); 
+}
+.modal-content {
+  background-color: #fff;
+  margin: 10% auto;
+  padding: 25px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 500px;
+  text-align: left;
+  max-height: 70vh;
+  overflow-y: auto;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+}
+.close {
+  color: #aaa;
+  float: right;
+  font-size: 28px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.close:hover { color: black; }
+.history-item {
+  background: #f9f9f9;
+  border: 1px solid #eee;
+  padding: 15px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.history-item:hover { 
+  background: #f0f7ff; 
+  border-color: #2e86de; 
+  transform: translateY(-2px); 
+}
+
+#toastContainer {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.toast {
+  min-width: 250px;
+  padding: 15px 20px;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  animation: slideInRight 0.4s ease-out forwards, fadeOut 0.4s ease-in 3.5s forwards;
+  text-align: left;
+}
+.toast.info { background-color: #3498db; }    
+.toast.danger { background-color: #e74c3c; }  
+.toast.success { background-color: #2ecc71; } 
+
+@keyframes slideInRight {
+  from { transform: translateX(120%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes fadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-20px); }
+}
+</style>
+</head>
+
+<body>
+
+<div id="toastContainer"></div>
+<div id="bg-text">TIMBER</div>
+
+<div class="container">
+<h2>TIMBER Score Tracker</h2>
+
+<div id="setupArea">
+  <button id="historyBtn" onclick="openHistoryModal()"> View Game History</button>
+  <hr style="border: 0; height: 1px; background: #ddd; margin: 15px 0;">
+  <label for="numPlayers" style="font-weight: 600; display: block; margin-bottom: 5px; text-align: left;">Number of Players</label>
+  <select id="numPlayers" onchange="createPlayerInputs()">
+    <option value="2">2 Players</option>
+    <option value="3" selected>3 Players</option>
+    <option value="4">4 Players</option>
+    <option value="5">5 Players</option>
+    <option value="6">6 Players</option>
+    <option value="7">7 Players</option>
+    <option value="8">8 Players</option>
+  </select>
+
+  <div id="playerNamesDiv"></div>
+  <button onclick="startGame()" style="margin-top: 15px;">Start New Game</button>
+</div>
+
+<button id="resetBtn" onclick="resetGame()">Start Fresh / Exit Game</button>
+<div id="gameArea"></div>
+</div>
+
+<div id="historyModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeHistoryModal()">&times;</span>
+    <h2 style="margin-top: 0;">Saved Games History</h2>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+let totals = [];
+let round = 1;
+let playerNames = [];
+let numPlayers = 3;
+let eliminated = [];
+let scoreHistory = [];
+let currentGameId = null;
+let halvedMsgs = {};
+
+const eliminateSound = new Audio('faahh.mp3');
+const winnerSound = new Audio('cheer.mp3'); 
+
+function showToast(message, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = message;
+  
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.remove();
+  }, 4000);
+}
+
+function triggerCrazyCelebration() {
+  var duration = 3 * 1000;
+  var animationEnd = Date.now() + duration;
+  var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+  function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+  var interval = setInterval(function() {
+    var timeLeft = animationEnd - Date.now();
+    if (timeLeft <= 0) { return clearInterval(interval); }
+    var particleCount = 50 * (timeLeft / duration);
+    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+  }, 250);
+}
+
+function saveGameState() {
+  let history = JSON.parse(localStorage.getItem('timberGameHistoryList')) || [];
+  if (!currentGameId) { currentGameId = new Date().getTime(); }
+  const gameState = { id: currentGameId, date: new Date().toLocaleString(), totals, round, playerNames, numPlayers, eliminated, scoreHistory, halvedMsgs };
+  const existingIndex = history.findIndex(g => g.id === currentGameId);
+  if (existingIndex !== -1) { history[existingIndex] = gameState; } else { history.push(gameState); }
+  localStorage.setItem('timberGameHistoryList', JSON.stringify(history));
+}
+
+function createPlayerInputs() {
+  numPlayers = parseInt(document.getElementById('numPlayers').value);
+  const div = document.getElementById('playerNamesDiv');
+  div.innerHTML = '';
+  for (let i = 0; i < numPlayers; i++) {
+    const input = document.createElement('input');
+    input.placeholder = `Player ${i+1} name`;
+    input.id = `p${i}`;
+    div.appendChild(input);
+  }
+}
+
+createPlayerInputs();
+
+function startGame() {
+  currentGameId = null; 
+  playerNames = [];
+  totals = [];
+  eliminated = [];
+  scoreHistory = [];
+  halvedMsgs = {}; 
+  round = 1;
+
+  for(let i=0;i<numPlayers;i++){
+    let name = document.getElementById(`p${i}`).value.trim();
+    if(!name) name = `Player ${i+1}`;
+    playerNames.push(name);
+    totals.push(0);
+    eliminated.push(false);
+  }
+
+  document.getElementById('setupArea').style.display = 'none';
+  document.getElementById('resetBtn').style.display = 'block';
+
+  saveGameState(); 
+  renderRoundInput();
+  renderTable();
+}
+
+function renderRoundInput(){
+  let html = `<hr style="border: 0; height: 1px; background: #ddd; margin: 20px 0;"><h3>Round ${round}</h3>`;
+  for(let i=0;i<numPlayers;i++){
+    if(eliminated[i]){
+      html += `<div style="padding:12px;margin:8px 0;border-radius:8px;border:1px solid #e74c3c;background:#fff5f5;color:#e74c3c;font-weight:700;text-align:center;">💀 ${playerNames[i]} is Eliminated</div>`;
+    } else {
+      if(halvedMsgs[i]) {
+        html += `<div style="color:#fff;background-color:#3498db;padding:4px 10px;border-radius:6px;font-weight:600;font-size:12px;margin:8px 0 -4px 0;display:inline-block;">${halvedMsgs[i]}</div>`;
+      }
+      html += `<input type="number" id="s${i}" placeholder="${playerNames[i]}'s score" min="0">`;
+    }
+  }
+  html += `<button onclick="addRound()" style="margin-top: 15px;">Add Round</button>`;
+  document.getElementById('gameArea').innerHTML = html;
+}
+
+function addRound(){
+  const roundScores = [];
+  let someoneEliminatedThisRound = false;
+  
+  halvedMsgs = {}; 
+
+  for(let i=0;i<numPlayers;i++){
+    if(eliminated[i]){
+      roundScores.push('-');
+      continue;
+    }
+
+    let val = parseInt(document.getElementById(`s${i}`).value) || 0;
+    totals[i] += val;
+
+    if(val > 0 && (totals[i] === 50 || totals[i] === 100)){
+      const prevTotal = totals[i];
+      totals[i] = Math.floor(totals[i]/2);
+      halvedMsgs[i] = `✂️ Score reached ${prevTotal}, halved to ${totals[i]}!`;
+    }
+
+    if(totals[i] > 100){
+      eliminated[i] = true;
+      someoneEliminatedThisRound = true; 
+    }
+    roundScores.push(val);
+  }
+
+  scoreHistory.push(roundScores);
+
+  const remaining = playerNames.filter((_,i)=>!eliminated[i]);
+  
+  if(remaining.length === 1){
+    winnerSound.play().catch(e => console.log("Sound play error:", e));
+    triggerCrazyCelebration(); 
+    document.getElementById('gameArea').innerHTML = `<div class="winner">🏆 ${remaining[0]} WINS THE GAME! 🏆</div>`;
+    renderTable();
+    saveGameState();
+    return;
+  } else if (someoneEliminatedThisRound) {
+    eliminateSound.play().catch(e => console.log("Sound play error:", e)); 
+  }
+
+  round++;
+  saveGameState(); 
+  renderRoundInput();
+  renderTable();
+}
+
+function renderTable(){
+  
+  let html = `<div class="table-wrapper"><table><thead><tr>`;
+  
+  for(let i=0;i<numPlayers;i++){
+    html += `<th>${playerNames[i]}</th>`;
+  }
+  html += `</tr></thead><tbody>`;
+
+  for(let r=0;r<scoreHistory.length;r++){
+    html += `<tr>`; // <td>${r+1}</td> hata diya gaya hai
+    for(let i=0;i<numPlayers;i++){
+      let val = scoreHistory[r][i];
+      html += `<td>${val}</td>`;
+    }
+    html += `</tr>`;
+  }
+  
+  html += `</tbody><tfoot><tr>`; 
+  for(let i=0;i<numPlayers;i++){
+    html += `<th>${totals[i]} ${eliminated[i]?'<br><span class="eliminated" style="font-size:11px;">(Eliminated)</span>':''}</th>`;
+  }
+  html += `</tr></tfoot></table></div>`;
+
+  document.getElementById('gameArea').innerHTML += html;
+}
+
+function resetGame(){
+  if(confirm("Do you want to exit the current game and go to the main menu? (Progress is saved in History)")) {
+    currentGameId = null;
+    document.getElementById('gameArea').innerHTML = '';
+    document.getElementById('setupArea').style.display = 'block'; 
+    document.getElementById('resetBtn').style.display = 'none'; 
+  }
+}
+
+function openHistoryModal() {
+  let history = JSON.parse(localStorage.getItem('timberGameHistoryList')) || [];
+  let listDiv = document.getElementById('historyList');
+  listDiv.innerHTML = '';
+
+  if (history.length === 0) {
+    listDiv.innerHTML = '<p style="color:#666; text-align:center;">No saved games found. Play a game first!</p>';
+  } else {
+    history.slice().reverse().forEach(game => {
+      let div = document.createElement('div');
+      div.className = 'history-item';
+      div.innerHTML = `
+        <div style="font-size: 14px; color: #666; margin-bottom: 5px;">📅 ${game.date}</div>
+        <div style="font-weight: 600; color: #333;">👥 ${game.playerNames.join(', ')}</div>
+        <div style="font-size: 14px; color: #2e86de; margin-top: 5px;">🔄 Rounds Played: ${game.round - 1}</div>
+      `;
+      div.onclick = () => loadGameFromHistory(game.id);
+      listDiv.appendChild(div);
+    });
+  }
+  document.getElementById('historyModal').style.display = 'block';
+}
+
+function closeHistoryModal() {
+  document.getElementById('historyModal').style.display = 'none';
+}
+
+function loadGameFromHistory(id) {
+  let history = JSON.parse(localStorage.getItem('timberGameHistoryList')) || [];
+  let game = history.find(g => g.id === id);
+  
+  if(game) {
+    currentGameId = game.id;
+    totals = game.totals;
+    round = game.round;
+    playerNames = game.playerNames;
+    numPlayers = game.numPlayers;
+    eliminated = game.eliminated;
+    scoreHistory = game.scoreHistory;
+    halvedMsgs = game.halvedMsgs || {};
+
+    closeHistoryModal(); 
+    document.getElementById('setupArea').style.display = 'none';
+    document.getElementById('resetBtn').style.display = 'block';
+
+    const remaining = playerNames.filter((_,i)=>!eliminated[i]);
+    if(remaining.length === 1){
+      triggerCrazyCelebration();
+      document.getElementById('gameArea').innerHTML = `<div class="winner">🏆 ${remaining[0]} WINS THE GAME! 🏆</div>`;
+      renderTable();
+    } else {
+      renderRoundInput();
+      renderTable();
+    }
+  }
+}
+
+window.onclick = function(event) {
+  let modal = document.getElementById('historyModal');
+  if (event.target == modal) {
+    modal.style.display = "none";
+  }
+}
+</script>
+
+</body>
+</html>
